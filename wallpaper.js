@@ -198,41 +198,49 @@
     baseOffsetY: 0,
     zoomProgress: 0,
 
-    resize() {
-      vw = window.innerWidth;
-      vh = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+  resize() {
+  vw = window.innerWidth;
+  vh = window.innerHeight;
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-      canvas.width = Math.round(vw * dpr);
-      canvas.height = Math.round(vh * dpr);
-      canvas.style.width = vw + 'px';
-      canvas.style.height = vh + 'px';
+  canvas.width = Math.round(vw * dpr);
+  canvas.height = Math.round(vh * dpr);
+  canvas.style.width = vw + 'px';
+  canvas.style.height = vh + 'px';
 
-      glowCanvas.width = Math.max(1, Math.round(vw * 0.28));
-      glowCanvas.height = Math.max(1, Math.round(vh * 0.28));
+  glowCanvas.width = Math.max(1, Math.round(vw * 0.28));
+  glowCanvas.height = Math.max(1, Math.round(vh * 0.28));
 
-      // Compute seamless full-screen base framing:
-      // Portrait occupies x: 294..1024 (730px wide) with dramatic black space on left.
-      // Anchor bottom-right cleanly on standard widescreen laptops so right shoulder never floats.
-      const aspect = vw / Math.max(1, vh);
-      if (aspect >= 1.28) {
-        const sH = vh / SRC_H;
-        const sW = vw / SRC_W;
-        this.baseScale = Math.max(sH, sW);
-        // Ensure active portrait width (x: 290..1024) always fits horizontally
-        const activeWidth = (SRC_W - 285) * this.baseScale;
-        if (activeWidth > vw * 0.96) {
-          this.baseScale = (vw * 0.96) / (SRC_W - 285);
-        }
-        this.baseOffsetX = vw - SRC_W * this.baseScale;
-        this.baseOffsetY = vh - SRC_H * this.baseScale;
-      } else {
-        // Narrow / tall screens: frame the active portrait cleanly
-        this.baseScale = Math.min(vw / (SRC_W - 270), vh / SRC_H);
-        this.baseOffsetX = vw - SRC_W * this.baseScale;
-        this.baseOffsetY = (vh - SRC_H * this.baseScale) * 0.5;
-      }
-    },
+  // Split-screen layout: portrait occupies left 52%
+  const aspect = vw / Math.max(1, vh);
+  const leftW = vw * 0.52;
+
+  if (aspect >= 1.28) {
+    const activeSrcW = SRC_W - 285;
+
+    this.baseScale = Math.min(
+      vh / SRC_H,
+      leftW / activeSrcW
+    );
+
+    this.baseOffsetX =
+      (leftW - activeSrcW * this.baseScale) * 0.5
+      - 285 * this.baseScale;
+
+    this.baseOffsetY =
+      (vh - SRC_H * this.baseScale) * 0.5;
+
+  } else {
+    // Original narrow-screen framing
+    this.baseScale = Math.min(
+      vw / (SRC_W - 270),
+      vh / SRC_H
+    );
+
+    this.baseOffsetX = vw - SRC_W * this.baseScale;
+    this.baseOffsetY = (vh - SRC_H * this.baseScale) * 0.5;
+  }
+},
 
     update(elapsed) {
       // Phase 2: Smooth cinematic face zoom from 7.0s to 10.4s
@@ -242,7 +250,8 @@
       // Target close-up framing: eyes, bindi, nose, smile, upper mehendi hand & flowing side hair
       const desiredCloseHeight = 325; // portrait units spanning crown-hair to chin/upper-hand
       const desiredCloseWidth  = 465; // portrait units spanning left waves to right waves
-      const closeScale = Math.min(vh / desiredCloseHeight, vw / desiredCloseWidth);
+      const leftW = vw * 0.52;
+      const closeScale = Math.min( vh / desiredCloseHeight,leftW / desiredCloseWidth);
       const targetScale = Math.max(this.baseScale * 1.48, Math.min(this.baseScale * 2.12, closeScale));
 
       // Subtle living micro-breathing drift after zoom settles (never resets to black)
@@ -258,7 +267,7 @@
       const curScale = this.baseScale + (targetScale - this.baseScale) * zp;
       const finalScale = curScale * (1 + breathZoom);
 
-      const closeOffsetX = vw * 0.515 - focusX * finalScale;
+      const closeOffsetX = leftW * 0.5 - focusX * finalScale;
       const closeOffsetY = vh * 0.495 - focusY * finalScale;
 
       // Smoothly interpolate full-portrait anchor to face-centered close-up anchor
@@ -1017,9 +1026,43 @@
     // =======================================================================
     // RENDER PASS 1: PURE #000000 BACKGROUND + CRISP RETINA ASCII CHARACTERS
     // =======================================================================
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(0, 0, vw, vh);
+   
+ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+// Deep purple gradient background
+const bgGradient = ctx.createLinearGradient(0, 0, vw, vh);
+bgGradient.addColorStop(0, '#241039');
+bgGradient.addColorStop(0.45, '#351451');
+bgGradient.addColorStop(1, '#160923');
+
+ctx.fillStyle = bgGradient;
+ctx.fillRect(0, 0, vw, vh);
+
+// Soft purple glow on portrait side
+const purpleGlow = ctx.createRadialGradient(
+  vw * 0.28, vh * 0.48, 10,
+  vw * 0.28, vh * 0.48, vw * 0.55
+);
+
+purpleGlow.addColorStop(0, 'rgba(157, 78, 221, 0.24)');
+purpleGlow.addColorStop(0.55, 'rgba(115, 45, 170, 0.10)');
+purpleGlow.addColorStop(1, 'rgba(30, 10, 45, 0)');
+
+ctx.fillStyle = purpleGlow;
+ctx.fillRect(0, 0, vw, vh);
+
+// Subtle lavender glow on name side
+const nameGlow = ctx.createRadialGradient(
+  vw * 0.82, vh * 0.45, 5,
+  vw * 0.82, vh * 0.45, vw * 0.42
+);
+
+nameGlow.addColorStop(0, 'rgba(135, 65, 190, 0.20)');
+nameGlow.addColorStop(1, 'rgba(30, 10, 45, 0)');
+
+ctx.fillStyle = nameGlow;
+ctx.fillRect(0, 0, vw, vh);
+
 
     // Font size scales dynamically with camera zoom so characters stay razor-sharp during zoom
     const fontSize = Math.max(5.5, CELL_H * scale * 1.13);

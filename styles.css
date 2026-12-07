@@ -1,24 +1,211 @@
-*, *::before, *::after {
-  box-sizing: border-box;
+
+* {
   margin: 0;
   padding: 0;
+  box-sizing: border-box;
 }
 
-html, body {
+html,
+body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background-color: #000000;
-  user-select: none;
-  -webkit-user-select: none;
-  touch-action: none;
+  background:
+    radial-gradient(
+      ellipse at 18% 45%,
+      #48206f 0%,
+      transparent 48%
+    ),
+    radial-gradient(
+      ellipse at 85% 25%,
+      #57247e 0%,
+      transparent 45%
+    ),
+    radial-gradient(
+      ellipse at 55% 100%,
+      #35104f 0%,
+      transparent 55%
+    ),
+    linear-gradient(
+      135deg,
+      #170a29,
+      #26103d,
+      #10071e
+    );
+  font-family: "Segoe UI", sans-serif;
 }
 
 #wallpaper {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  background: transparent;
+}
+
+/* NAME */
+
+.name-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 48%;
+  height: 100%;
+  z-index: 3;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background:
+    radial-gradient(
+      ellipse at center,
+      rgba(112, 35, 180, 0.15),
+      transparent 65%
+    );
+}
+
+.name-panel h1 {
+  font-family: "Georgia", "Times New Roman", serif !important;
+  font-style: cursive !important;
+  font-weight: 400 !important;
+  font-size: clamp(42px, 5.5vw, 76px);
+  letter-spacing: -2px;
+  text-align: center;
+  white-space: nowrap;
+
+  color: #ead5ff;
+
+  text-shadow:
+    0 0 8px #c084fc,
+    0 0 20px #9333ea,
+    0 0 45px rgba(147, 51, 234, 0.8),
+    0 0 80px rgba(147, 51, 234, 0.35);
+
+  animation: nameGlow 3s ease-in-out infinite alternate;
+}
+
+@keyframes nameGlow {
+  from {
+    text-shadow:
+      0 0 8px #c084fc,
+      0 0 20px #9333ea,
+      0 0 40px rgba(147, 51, 234, 0.6);
+  }
+
+  to {
+    text-shadow:
+      0 0 12px #e9d5ff,
+      0 0 30px #a855f7,
+      0 0 65px #9333ea,
+      0 0 100px rgba(147, 51, 234, 0.6);
+  }
+}
+
+
+/* FULL SCREEN GALAXY */
+
+.butterflies {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* TWINKLING STARS */
+
+.butterflies::before,
+.butterflies::after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  pointer-events: none;
+  background-repeat: repeat;
+}
+
+.butterflies::before {
+  background-image:
+    radial-gradient(2px 2px at 8% 12%, #fff 90%, transparent),
+    radial-gradient(2px 2px at 18% 75%, #e9d5ff 90%, transparent),
+    radial-gradient(1px 1px at 32% 38%, #fff 90%, transparent),
+    radial-gradient(2px 2px at 45% 85%, #d8b4fe 90%, transparent),
+    radial-gradient(1px 1px at 58% 18%, #fff 90%, transparent),
+    radial-gradient(2px 2px at 72% 55%, #e9d5ff 90%, transparent),
+    radial-gradient(1px 1px at 85% 25%, #fff 90%, transparent),
+    radial-gradient(2px 2px at 93% 82%, #d8b4fe 90%, transparent);
+  background-size: 350px 300px;
+  animation: starsTwinkle 4s ease-in-out infinite alternate;
+}
+
+.butterflies::after {
+  background-image:
+    radial-gradient(1px 1px at 15% 45%, #fff 90%, transparent),
+    radial-gradient(2px 2px at 38% 15%, #d8b4fe 90%, transparent),
+    radial-gradient(1px 1px at 52% 68%, #fff 90%, transparent),
+    radial-gradient(2px 2px at 68% 35%, #e9d5ff 90%, transparent),
+    radial-gradient(1px 1px at 88% 65%, #fff 90%, transparent);
+  background-size: 260px 240px;
+  animation: starsTwinkle 3s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes starsTwinkle {
+  from { opacity: 0.3; }
+  to { opacity: 1; }
+}
+
+/* FLOATING BUTTERFLIES */
+
+.butterfly {
+  position: absolute;
   display: block;
-  background-color: #000000;
+  opacity: 0.82;
+  filter:
+    hue-rotate(35deg)
+    drop-shadow(0 0 8px #c084fc)
+    drop-shadow(0 0 18px #9333ea);
+  animation: butterflyFloat 9s ease-in-out infinite;
+}
+
+.b1 { left: 5%; top: 12%; font-size: 29px; }
+.b2 { left: 24%; top: 8%; font-size: 20px; animation-delay: 2s; }
+.b3 { left: 43%; top: 18%; font-size: 26px; animation-delay: 1s; }
+.b4 { left: 68%; top: 12%; font-size: 22px; animation-delay: 3s; }
+.b5 { left: 88%; top: 20%; font-size: 30px; animation-delay: 1.5s; }
+.b6 { left: 12%; top: 43%; font-size: 21px; animation-delay: 2.5s; }
+.b7 { left: 48%; top: 48%; font-size: 19px; animation-delay: 4s; }
+.b8 { left: 78%; top: 42%; font-size: 27px; animation-delay: 2s; }
+.b9 { left: 4%; top: 76%; font-size: 24px; animation-delay: 3s; }
+.b10 { left: 32%; top: 83%; font-size: 28px; animation-delay: 1s; }
+.b11 { left: 63%; top: 78%; font-size: 21px; animation-delay: 3.5s; }
+.b12 { left: 91%; top: 82%; font-size: 25px; animation-delay: 2.5s; }
+
+@keyframes butterflyFloat {
+  0%, 100% {
+    transform: translate(0, 0) rotate(-12deg);
+  }
+  25% {
+    transform: translate(16px, -22px) rotate(12deg);
+  }
+  50% {
+    transform: translate(-10px, -40px) rotate(-8deg);
+  }
+  75% {
+    transform: translate(18px, -15px) rotate(10deg);
+  }
+}
+
+
+/* SMALL SCREENS */
+
+@media (max-width: 700px) {
+  .name-panel h1 {
+    font-size: clamp(25px, 6vw, 42px);
+    white-space: normal;
+  }
+
+  .butterfly {
+    font-size: 20px;
+  }
 }

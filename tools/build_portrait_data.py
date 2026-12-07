@@ -1,10 +1,14 @@
 import os, json, math
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps, ImageEnhance
 import numpy as np
 
-IMG_PATH = '/Users/tanyamishra/.gemini/antigravity/brain/3229e26a-3724-4c08-bfe8-8390b86ed4aa/.user_uploaded/media_1795105896878_1684594a.png'
-SCRATCH_DIR = '/Users/tanyamishra/.gemini/antigravity/brain/3229e26a-3724-4c08-bfe8-8390b86ed4aa/scratch'
-OUT_JS = '/Users/tanyamishra/.gemini/antigravity/scratch/living-ascii-portrait/portrait-data.js'
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+IMG_PATH = os.path.join(BASE_DIR, 'my-photo.jpg.jpeg')
+SCRATCH_DIR = os.path.join(BASE_DIR, 'scratch')
+OUT_JS = os.path.join(BASE_DIR, 'portrait-data.js')
+
+os.makedirs(SCRATCH_DIR, exist_ok=True)
 
 COLS = 220
 ROWS = 92
@@ -52,43 +56,62 @@ def dist_to_poly_edges(x, y, poly):
     return min_d
 
 # Polygons traced carefully from coord_grid.png & face_grid.png (1024x576)
+# Face polygon - customized for your portrait
 FACE_POLY = [
-    (610, 82), (656, 86), (685, 114), (702, 152), (708, 194),
-    (718, 240), (710, 290), (694, 332), (674, 358), (642, 366),
-    (615, 354), (588, 326), (566, 295), (540, 250), (534, 212),
-    (544, 174), (558, 134), (582, 98)
+    (485, 160), (520, 160), (555, 170), (582, 195),
+    (595, 230), (600, 270), (594, 310), (582, 350),
+    (565, 385), (540, 410), (510, 420), (480, 410),
+    (455, 390), (438, 360), (428, 325), (425, 285),
+    (435, 245), (450, 205), (468, 178)
 ]
 
-HAND_POLY = [
-    (524, 214), (542, 232), (558, 272), (590, 318), (632, 354),
-    (678, 362), (704, 398), (702, 452), (674, 512), (642, 576),
-    (476, 576), (502, 512), (544, 470), (562, 450), (526, 434),
-    (524, 398), (540, 366), (504, 336), (476, 296), (474, 256), (498, 222)
+# No hand visible in the portrait
+HAND_POLY = []
+
+# Hair region
+HAIR_POLY = [
+    (475, 115), (510, 115), (550, 125), (590, 155),
+    (615, 195), (630, 250), (638, 320), (620, 400),
+    (590, 480), (570, 576), (445, 576), (415, 510),
+    (390, 440), (375, 350), (378, 270), (400, 195),
+    (430, 145)
 ]
 
 LEFT_SHOULDER_POLY = [
-    (352, 576), (360, 502), (384, 454), (424, 424), (468, 426),
-    (492, 464), (512, 512), (484, 576)
+    (350, 420), (390, 405), (430, 430),
+    (450, 500), (465, 576), (350, 576)
 ]
 
 RIGHT_SHOULDER_POLY = [
-    (800, 326), (852, 312), (918, 332), (976, 384), (1024, 465),
-    (1024, 576), (882, 576), (860, 495), (824, 422), (800, 362)
+    (575, 400), (625, 405), (680, 445),
+    (720, 500), (740, 576), (570, 576)
 ]
 
 CHEST_POLY = [
-    (630, 576), (665, 498), (710, 500), (790, 498), (854, 520), (892, 576)
+    (450, 480), (490, 455), (535, 455),
+    (580, 480), (620, 530), (630, 576),
+    (420, 576)
 ]
-
 # Eye definitions (almond apertures) from face_grid.png:
 # Viewer's LEFT eye: x: 548..616 (cx=582, rx=34), y: 196..223 (cy=210, ry=13.5), slight tilt
-EYE_L = {'cx': 582.0, 'cy': 210.0, 'rx': 33.5, 'ry': 14.0, 'tilt': -0.06, 'iris_x': 578.0, 'iris_y': 209.0}
-# Viewer's RIGHT eye: x: 654..708 (cx=681, rx=27), y: 189..217 (cy=203, ry=13.5), slight tilt
-EYE_R = {'cx': 681.0, 'cy': 203.0, 'rx': 27.5, 'ry': 14.0, 'tilt': -0.10, 'iris_x': 677.0, 'iris_y': 202.0}
+EYE_L = {
+    'cx': 465.0, 'cy': 272.0,
+    'rx': 25.0, 'ry': 12.0,
+    'tilt': 0.0,
+    'iris_x': 465.0, 'iris_y': 272.0
+}
 
-# Bindi
-BINDI = {'cx': 642.0, 'cy': 168.0, 'rx': 5.5, 'ry': 9.5}
+EYE_R = {
+    'cx': 545.0, 'cy': 256.0,
+    'rx': 25.0, 'ry': 12.0,
+    'tilt': 0.0,
+    'iris_x': 545.0, 'iris_y': 256.0
+}
 
+BINDI = {
+    'cx': 508.0, 'cy': 217.0,
+    'rx': 7.0, 'ry': 12.0
+}
 def eye_local_coords(x, y, eye):
     dx = x - eye['cx']
     dy = y - eye['cy']
@@ -105,8 +128,26 @@ def eye_local_coords(x, y, eye):
         # Normalize v to [-1, 1] inside almond vertical span
         return (u, v / (max_v + 1e-6), max_v)
     return None
+# Load original portrait
+original = Image.open(IMG_PATH).convert('RGB')
 
-img = Image.open(IMG_PATH).convert('L')
+# Create a blurred background to fill the landscape canvas
+background = ImageOps.fit(original, (W, H))
+background = background.filter(ImageFilter.GaussianBlur(radius=22))
+background = ImageEnhance.Brightness(background).enhance(0.45)
+
+# Fit the complete original photo in the center
+foreground = ImageOps.contain(original, (W, H))
+
+# Center the complete portrait
+x = (W - foreground.width) // 2
+y = (H - foreground.height) // 2
+
+background.paste(foreground, (x, y))
+
+# Convert the final composition to grayscale
+img = background.convert('L')
+
 smooth = img.filter(ImageFilter.GaussianBlur(radius=1.7))
 raw_arr = np.array(img, dtype=float)
 sm_arr = np.array(smooth, dtype=float)
@@ -114,8 +155,7 @@ sm_arr = np.array(smooth, dtype=float)
 # Rich ASCII density ramp matching reference aesthetic
 RAMP = " .,:;-~=+*!?#%@08&$"
 
-cells = []
-mask_img = Image.open(IMG_PATH).convert('RGB')
+mask_img = img.convert('RGB')
 mdraw = ImageDraw.Draw(mask_img)
 
 # Preview render
@@ -135,7 +175,8 @@ def sample_val(x, y):
     x0, x1 = int(c * CW), max(int(c * CW) + 1, int((c + 1) * CW))
     return 0.52 * sm_arr[y0:y1, x0:x1].mean() + 0.48 * raw_arr[y0:y1, x0:x1].mean()
 
-region_counts = {1:0, 2:0, 3:0, 4:0, 5:0, 6:0, 7:0}
+cells = []
+region_counts = {}
 
 for r in range(ROWS):
     y0, y1 = int(r * CH), max(int(r * CH) + 1, int((r + 1) * CH))
@@ -156,24 +197,41 @@ for r in range(ROWS):
         # Check bindi
         bd = ((cx - BINDI['cx']) / BINDI['rx']) ** 2 + ((cy - BINDI['cy']) / BINDI['ry']) ** 2
 
-        region = R_HAIR
+        region = R_BODY
         extra = {}
 
-        if el is not None:
+        # The outer landscape is only a blurred backdrop and should never
+        # become an animated hair region.  Continue with the same explicit
+        # feature-first classification for the remaining portrait area.
+        if cx < 350 or cx > 674:
+            region = R_BODY
+        elif el is not None:
             region = R_EYE_L
-            extra = {'u': round(el[0], 3), 'v': round(el[1], 3), 'mv': round(el[2], 3)}
+            extra = {
+                'u': round(el[0], 3),
+                'v': round(el[1], 3),
+                'mv': round(el[2], 3)
+            }
         elif er is not None:
             region = R_EYE_R
-            extra = {'u': round(er[0], 3), 'v': round(er[1], 3), 'mv': round(er[2], 3)}
+            extra = {
+                'u': round(er[0], 3),
+                'v': round(er[1], 3),
+                'mv': round(er[2], 3)
+            }
         elif bd <= 1.0:
             region = R_BINDI
-        elif point_in_poly(cx, cy, HAND_POLY):
-            region = R_HAND
         elif point_in_poly(cx, cy, FACE_POLY):
             region = R_FACE
-        elif point_in_poly(cx, cy, LEFT_SHOULDER_POLY) or point_in_poly(cx, cy, RIGHT_SHOULDER_POLY) or point_in_poly(cx, cy, CHEST_POLY):
+        elif point_in_poly(cx, cy, HAND_POLY):
+            region = R_HAND
+        elif (
+            point_in_poly(cx, cy, LEFT_SHOULDER_POLY)
+            or point_in_poly(cx, cy, RIGHT_SHOULDER_POLY)
+            or point_in_poly(cx, cy, CHEST_POLY)
+        ):
             region = R_BODY
-        else:
+        elif point_in_poly(cx, cy, HAIR_POLY):
             region = R_HAIR
 
         # Region-specific tone shaping
@@ -253,8 +311,8 @@ for r in range(ROWS):
             u_int = extra.get('edge', 0)
             v_int = 0
 
-        cells.append([c, r, idx, lum, region, int(round(hw * 100)), hs, hz, u_int, v_int])
-        region_counts[region] += 1
+        cells.append([c, r, idx, lum, region, int(round(hw * 100)), hs, hz, u_int, v_int]) # type: ignore
+        region_counts[region] = region_counts.get(region, 0) + 1
 
         # Draw preview
         if idx > 0:
@@ -285,7 +343,7 @@ payload = {
     'srcW': W,
     'srcH': H,
     'ramp': RAMP,
-    'faceCenter': [622 / W, 222 / H],
+   'faceCenter': [512 / W, 300 / H],
     'eyes': {
         'left': {'cx': EYE_L['cx'] / W, 'cy': EYE_L['cy'] / H, 'rx': EYE_L['rx'] / W, 'ry': EYE_L['ry'] / H},
         'right': {'cx': EYE_R['cx'] / W, 'cy': EYE_R['cy'] / H, 'rx': EYE_R['rx'] / W, 'ry': EYE_R['ry'] / H},
@@ -299,6 +357,6 @@ with open(OUT_JS, 'w') as f:
     json.dump(payload, f, separators=(',', ':'))
     f.write(';\n')
 
-print('Total cells exported:', len(cells))
+print('Total cells exported:', len(cells)) # type: ignore
 print('Region breakdown:', region_counts)
 print('JS size (KB):', round(os.path.getsize(OUT_JS) / 1024, 1))
